@@ -94,3 +94,98 @@ Pastikan lingkungan pengembangan atau server Anda memenuhi spesifikasi berikut:
    ```bash
    git clone [https://github.com/username/kosthub.git](https://github.com/username/kosthub.git)
    cd kosthub
+
+    Instal Dependensi PHP & JavaScript
+    Bash
+
+    composer install
+    npm install
+
+    Konfigurasi Environment
+    Salin berkas .env.example menjadi .env dan sesuaikan koneksi database Anda:
+    Bash
+
+    cp .env.example .env
+    php artisan key:generate
+
+    Ubah bagian konfigurasi database di .env:
+    Cuplikan kode
+
+    APP_NAME="KostHub"
+    APP_TIMEZONE="Asia/Jakarta"
+
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=kosthub
+    DB_USERNAME=root
+    DB_PASSWORD=
+
+    Migrasi Database & Seeding Data Awal
+    Jalankan migrasi tabel beserta seeder untuk membuat role, permission, pengaturan properti awal, dan akun bawaan:
+    Bash
+
+    php artisan migrate --seed
+
+    Buat Symbolic Link Storage
+    Diperlukan untuk menampilkan foto kerusakan dan hasil perbaikan pada modul tiket:
+    Bash
+
+    php artisan storage:link
+
+    Compile Aset & Jalankan Server Lokal
+    Bash
+
+    npm run build
+    php artisan serve
+
+    Aplikasi dapat diakses melalui http://127.0.0.1:8000.
+
+Struktur Modul Aplikasi
+Plaintext
+
+app/
+├── Http/Controllers/
+│   ├── DashboardController.php         # Ringkasan statistik hunian & keuangan
+│   ├── RoomController.php              # CRUD master unit kamar
+│   ├── FacilityController.php          # CRUD master fasilitas kamar
+│   ├── TenantContractController.php    # Alur check-in, check-out, & akses KTP privat
+│   ├── MeterReadingController.php      # Pencatatan meteran listrik & air bulanan
+│   ├── InvoiceController.php           # Generate tagihan, upload bukti, & verifikasi bayar
+│   ├── MaintenanceTicketController.php # Laporan kerusakan & progres perbaikan
+│   ├── FinancialReportController.php   # Laporan pemasukan, pengeluaran, & laba bersih
+│   └── PropertySettingController.php   # Konfigurasi tarif dasar & rekening bank
+├── Models/                             # Eloquent models (Room, Contract, Invoice, dll.)
+└── Services/
+    └── BillingService.php              # Kalkulasi tagihan bulanan & denda keterlambatan
+
+resources/views/
+├── components/
+│   └── select.blade.php                # Komponen dropdown kustom berbasis Alpine.js
+├── layouts/
+│   └── app.blade.php                   # Layout utama dengan floating toast & confirm modal
+├── contracts/                          # Antarmuka manajemen kontrak & check-in
+├── invoices/                           # Antarmuka tagihan & verifikasi pembayaran
+├── meters/                             # Antarmuka pencatatan meteran utilitas
+├── reports/                            # Antarmuka laporan keuangan
+├── rooms/                              # Antarmuka master unit kamar
+├── settings/                           # Antarmuka pengaturan properti & fasilitas
+└── tickets/                            # Antarmuka tiket komplain & perbaikan
+
+Alur Kerja Sistem (Business Workflow)
+
+    Inisialisasi Properti: Owner mengatur nama kost, tarif per kWh listrik, tarif per m³ air, nominal denda keterlambatan harian, tanggal jatuh tempo default, serta informasi rekening tujuan transfer.
+
+    Registrasi Unit & Penghuni: Pengelola menambahkan unit kamar beserta fasilitasnya, lalu melakukan check-in penghuni baru dengan mencatat angka meteran awal.
+
+    Siklus Penagihan Bulanan:
+
+        Pada akhir periode bulan, pengelola menginput angka meteran listrik dan air terkini pada menu Meteran.
+
+        Sistem menghitung selisih pemakaian dan menerbitkan Invoice dengan rincian item (Sewa Kamar + Listrik + Air).
+
+        Penghuni melakukan transfer sesuai nominal pasti tagihan dan mengunggah bukti transfer.
+
+        Pengelola memverifikasi bukti transfer; jika disetujui, status tagihan berubah menjadi Paid (Lunas) dan tercatat dalam laporan pemasukan.
+
+    Pemeliharaan Fasilitas: Penghuni mengajukan tiket perbaikan jika terjadi kerusakan. Biaya perbaikan yang diinput pengelola saat menyelesaikan tiket otomatis tercatat sebagai komponen pengeluaran pada Laporan Keuangan.
