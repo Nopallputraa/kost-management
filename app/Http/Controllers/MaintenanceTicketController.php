@@ -62,6 +62,11 @@ class MaintenanceTicketController extends Controller
 
     public function updateStatus(Request $request, MaintenanceTicket $ticket)
     {
+        // Tiket yang sudah selesai tidak dapat diubah kembali
+        if ($ticket->status === 'resolved') {
+            return back()->with('error', 'Tiket yang sudah berstatus Selesai bersifat final dan tidak dapat diubah kembali.');
+        }
+
         // Bersihkan titik pemisah ribuan pada biaya perbaikan
         $cleanCost = str_replace('.', '', (string) $request->input('repair_cost', '0'));
         $request->merge(['repair_cost' => $cleanCost === '' ? 0 : $cleanCost]);
@@ -73,8 +78,12 @@ class MaintenanceTicketController extends Controller
             'photo_after' => 'nullable|image|mimes:jpg,jpeg,png|max:3072',
         ]);
 
+        if ($request->hasFile('photo_after') && $validated['status'] !== 'resolved') {
+            return back()->with('error', 'Foto bukti selesai hanya dapat diunggah saat status diubah menjadi Selesai.');
+        }
+
         $photoAfterPath = $ticket->photo_after;
-        if ($request->hasFile('photo_after')) {
+        if ($validated['status'] === 'resolved' && $request->hasFile('photo_after')) {
             $photoAfterPath = $request->file('photo_after')->store('tickets/after', 'public');
         }
 

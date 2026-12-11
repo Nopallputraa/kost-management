@@ -143,40 +143,70 @@
                             </div>
                         @endif
 
-                        @can('ticket.process')
-                            <form action="{{ route('tickets.update', $ticket) }}" method="POST" enctype="multipart/form-data" class="pt-3.5 border-t border-gray-100 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-                                @csrf
-                                @method('PUT')
-                                <div>
-                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Update Status</label>
-                                    <x-select name="status" :options="$statusOptions" :selected="$ticket->status" size="xs" :required="true" />
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Biaya Perbaikan</label>
-                                    <div class="relative">
-                                        <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-gray-500 text-xs">Rp</span>
-                                        <input
-                                            type="text"
-                                            inputmode="numeric"
-                                            name="repair_cost"
-                                            value="{{ number_format((float) $ticket->repair_cost, 0, ',', '.') }}"
-                                            @input="$event.target.value = formatRupiah($event.target.value)"
-                                            class="block w-full pl-8 py-1.5 rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500/20 text-xs font-medium"
-                                        >
+                        @if ($ticket->status !== 'resolved')
+                            @can('ticket.process')
+                                <form
+                                    action="{{ route('tickets.update', $ticket) }}"
+                                    method="POST"
+                                    enctype="multipart/form-data"
+                                    x-data="{ selectedStatus: '{{ $ticket->status }}' }"
+                                    class="pt-3.5 border-t border-gray-100 grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+                                >
+                                    @csrf
+                                    @method('PUT')
+
+                                    <div class="md:col-span-3">
+                                        <label class="block text-xs font-semibold text-gray-700 mb-1">Update Status</label>
+                                        <x-select name="status" :options="$statusOptions" xModel="selectedStatus" size="xs" :required="true" />
                                     </div>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Foto Bukti Selesai</label>
-                                    <input type="file" name="photo_after" accept=".jpg,.jpeg,.png" class="block w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
-                                </div>
-                                <div class="flex gap-2">
-                                    <input type="text" name="technician_note" value="{{ $ticket->technician_note }}" placeholder="Catatan perbaikan..." class="block w-full py-1.5 rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500/20 text-xs">
-                                    <button type="submit" class="px-3.5 py-1.5 bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold rounded-lg shrink-0 transition">
-                                        Simpan
-                                    </button>
-                                </div>
-                            </form>
-                        @endcan
+
+                                    <div class="md:col-span-3">
+                                        <label class="block text-xs font-semibold text-gray-700 mb-1">Biaya Perbaikan</label>
+                                        <div class="relative">
+                                            <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-gray-500 text-xs">Rp</span>
+                                            <input
+                                                type="text"
+                                                inputmode="numeric"
+                                                name="repair_cost"
+                                                value="{{ number_format((float) $ticket->repair_cost, 0, ',', '.') }}"
+                                                @input="$event.target.value = formatRupiah($event.target.value)"
+                                                class="block w-full pl-8 py-1.5 rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500/20 text-xs font-medium"
+                                            >
+                                        </div>
+                                    </div>
+
+                                    <!-- Hanya muncul saat status diubah ke Selesai (resolved) -->
+                                    <div
+                                        x-show="selectedStatus === 'resolved'"
+                                        x-cloak
+                                        x-transition:enter="transition ease-out duration-150"
+                                        x-transition:enter-start="opacity-0 -translate-y-1"
+                                        x-transition:enter-end="opacity-100 translate-y-0"
+                                        class="md:col-span-3"
+                                    >
+                                        <label class="block text-xs font-semibold text-emerald-700 mb-1">Foto Bukti Selesai</label>
+                                        <input type="file" name="photo_after" accept=".jpg,.jpeg,.png" class="block w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                                    </div>
+
+                                    <div :class="selectedStatus === 'resolved' ? 'md:col-span-3' : 'md:col-span-6'" class="flex gap-2">
+                                        <div class="w-full">
+                                            <label class="block text-xs font-semibold text-gray-700 mb-1">Catatan Teknisi</label>
+                                            <input type="text" name="technician_note" value="{{ $ticket->technician_note }}" placeholder="Catatan progres / perbaikan..." class="block w-full py-1.5 rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500/20 text-xs">
+                                        </div>
+                                        <button type="submit" class="px-4 py-1.5 bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold rounded-lg shrink-0 self-end transition">
+                                            Simpan
+                                        </button>
+                                    </div>
+                                </form>
+                            @endcan
+                        @else
+                            <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
+                                <span>✓ Penanganan tiket telah ditutup secara permanen.</span>
+                                @if ($ticket->resolved_at)
+                                    <span>Selesai pada {{ $ticket->resolved_at->format('d M Y H:i') }}</span>
+                                @endif
+                            </div>
+                        @endif
                     </div>
                 @empty
                     <div class="bg-white p-8 rounded-2xl text-center text-sm text-gray-500 border border-gray-200/70">
